@@ -143,9 +143,9 @@ function transform(value, key, oldValue, getValue, setValue) {
 ```
 
 An example of a ridiculous implementation of a transform which automatically calculates the sum
-of all numbers in a container, with integer keyed properties >= 0. It will work on Arrays and Objects. The
-total sum is stored in the container's `total` property. As values are added, changed or deleted
-at the end of the sequence, the `total` property is adjusted.
+of all numbers in a container, with integer keyed properties >= 0. It will work on Arrays and
+Objects. The total sum is stored in the container's `total` property. As values are added,
+changed or deleted, the `total` property is adjusted.
 
 It needs to be applied with an empty property value so it matches all properties of the
 container. Like this: 
