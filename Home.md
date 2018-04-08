@@ -2,7 +2,8 @@
 
 Immutable proxy wrapper with auto-vivification of intermediate objects/arrays with syntactic
 sugar to keep access/modification to deeply nested properties looking almost the same as plain
-object property access.
+object property access. Flexible data transforms to massage or validate the data on boxed state
+creation or on property changes: [Transforms](../../wiki/Transforms)
 
 1. Create a boxed-immutable object proxy from any value, including `undefined` then access
    and/or modify its direct and nested properties, without concern to whether intermediate
