@@ -588,10 +588,6 @@ Used to construct a new boxed state proxy.
 | `saveBoxedProp`:   | 'save'       | name of the `save` property to use, allows changing of the function to 'commit' or something that will not conflict with your state's properties |
 | `cancelBoxedProp`: | 'cancel'     | name of the `cancel` property to use, allows changing of the function to something that will not conflict with your state's properties           |
 
-## License
-
-MIT, see [LICENSE.md](http://github.com/vsch/boxed-immutable/blob/master/LICENSE.md) for
-details.
 
 [React]: https://reactjs.org
 [Redux]: https://redux.js.org
