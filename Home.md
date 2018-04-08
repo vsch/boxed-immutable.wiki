@@ -47,8 +47,8 @@ modification tracking. This is referred to as **boxed-in** proxy.
 
 If the value held is an object or array you can partially take it out of the box by accessing
 the **boxed-out** proxy with the `.$_` magic property of the **boxed-in** proxy. It will be of
-the same type as type as the held value, provide immutability protection, modification tracking
-and access to properties. Any property whose value is an array or object will also return a
+the same type as the held value, provide immutability protection, modification tracking and
+access to properties. Any property whose value is an array or object will also return a
 **boxed-out** proxy for that property. Other property values will be return their plain
 JavaScript values.
 
@@ -138,12 +138,12 @@ let newState = {
 };
 ```
 
-If you want to only set defaults without overwrite existing values then it is easiest to use the
-`.$_default` magic property. It is an l-value for assignment and a function for r-value which
-you can use to pass complex initialization shapes. The l-value return result is dictated by
-JavaScript and will be the value on the right of the `=` sign. The function return result will
-be the boxed in proxy for `.default_$()` or the boxed out proxy for `.$_default()` to be used
-for chaining or nested property access.
+If you want to only set defaults without overwriting existing values then it is easiest to use
+the `.$_default` magic property. It is an l-value for assignment and a function for r-value
+which you can use to pass complex initialization shapes. The l-value return result is dictated
+by JavaScript and will be the value on the right of the `=` sign. The function return result
+will be the boxed in proxy for `.default_$()` or the boxed out proxy for `.$_default()` to be
+used for chaining or nested property access.
 
 ```javascript
 state_$.appSettings.dashboards[dashboardName].showDashboard.$_default = false;
@@ -190,6 +190,7 @@ affect the whole value, to get equivalent to setting individual properties speci
 type default operation as the first argument. This will do a default merge for all properties
 and their properties. If the value held is not undefined and not of the same type as provided
 nothing will be done. See:
+[`.$_default()` and `.default_$()` functions](#_default-and-default_-functions)
 
 ```javascript
 state_$.appSettings.dashboards[dashboardName].$_default('merge', {
@@ -298,19 +299,19 @@ nested_$._$ = 1;
 nested_$._$ = 2;
 // boxed is now: { level1: { level2: { level3: [0,1,2]}}};
 
-boxed_$.level1.level2.level3 = [0,1,2]; // this will detach all boxed properties from level3 and deeper, including the nested refernced  
+boxed_$.level1.level2.level3 = [0,1,2,3]; // this will detach all boxed properties from level3 and deeper, including the nested refernced  
 
 nested_$._$ = 3;
 nested_$._$ = 4;
 nested_$._$ = 5;
 // nested is [0,1,2,3,4,5]
-// boxed_$ is still: { level1: { level2: { level3: [0,1,2]}}};
+// boxed_$ is still: { level1: { level2: { level3: [0,1,2,3]}}};
 ```
 
 ### Options
 
-You can change a couple of options on how the boxing handles setting properties whose value is
-`undefined` and modify the suffix used for boxed in/boxed out proxies and magic properties:
+You can change options for how the boxing handles setting properties whose value is `undefined`
+and modify the suffix/prefix used for boxed in/boxed out proxies and magic properties:
 
 Use the `createBox(options)` function from the module to create a boxing function with
 non-default options:
@@ -345,6 +346,8 @@ let result = obj.$_value_;
 | `arrayDeepDeltaPartials`:          | `true`      | return array deepDelta as partials, any unset indices will be `undefined`, false will return array delta from index 0 to last modified index |
 | `boxedOutPrefix`:                  | `"$_"`      | take value outside the box, also changes the suffix                                                                                          |
 | `boxedInSuffix`:                   | `"_$"`      | keep value inside the box                                                                                                                    |
+| `setTransforms`:                   | `undefined` | transforms to apply to object state on modification                                                                                          |
+| `getTransforms`:                   | `undefined` | transforms to apply to object state at load time                                                                                             |
 
 ## API
 
@@ -364,7 +367,7 @@ exhibited by the `._$` property, `.$_default` and others.
 
 | Property       | Get                                                                      | Set                                                                             | Delete                    | Call                                                                                                                                                                     |
 |:---------------|:-------------------------------------------------------------------------|:--------------------------------------------------------------------------------|:--------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `_$`           | proxy for the boxed object                                               | append end of array/object (using integer properties)                           | error                     | see [`.$()` function](blob/master/README.md) .                                                                                                                                      |
+| `_$`           | proxy for the boxed object                                               | append end of array/object (using integer properties)                           | error                     | see [`.$()` function](blob/master/README.md) .                                                                                                                           |
 | `$_`           | boxed out proxy if value is an array/object otherwise value              | set value of boxed property and mark as modified                                | delete property in parent | error                                                                                                                                                                    |
 | `$_forEachKey` | function                                                                 | error                                                                           | error                     | functions executes callback for each property key `.$_forEachKey((prop, boxedOutProxy, unboxedValue) =>{});` skips `undefined` values, for arrays prop is an integer >=0 |
 | `forEachKey_$` | function                                                                 | error                                                                           | error                     | functions executes callback for each property key `.forEachKey_$((prop, boxedInProxy, unboxedValue) =>{});` skips `undefined` values, for arrays prop is an integer >=0  |
@@ -419,15 +422,15 @@ These will set their boxed value if it is `undefined`. Optionally the object's n
 will be initialized if `levels` option is provided.
 
 * `.$_default()` returns a **boxed-out** value, a proxy or held value if it is not array or
-  object  
+  object
 * `.default_$()` returns a **boxed-in** proxy for chaining
 
 Function arguments:
 
 * `(value)`: value will be used to set the boxed value if it is `undefined`
-* `(levels, value)`: value will be used to set the boxed value if it is `undefined`, otherwise if the
-  value is an object and its type is the same as the contained value then will set defaults 
-  `levels` deep of nested children.
+* `(levels, value)`: value will be used to set the boxed value if it is `undefined`, otherwise
+  if the value is an object and its type is the same as the contained value then will set
+  defaults `levels` deep of nested children.
 
   `levels` argument can be one of the following:
 
@@ -435,8 +438,9 @@ Function arguments:
   * 'deep': all levels
   * 'merge': all levels
   * 'shallow': 1 level deep
-  * Object then its contained `levels` property will be used to set the levels for updating defaults.
-  
+  * Object then its contained `levels` property will be used to set the levels for updating
+    defaults.
+
 Using the `.default` magic properties you can include your initialization values in the middle
 of accessing properties:
 
@@ -483,7 +487,7 @@ callback.apply(value, Array.prototype.slice.call(arguments,1));
 
 This allows to pass a prototype function for held values without bothering to be the middleman.
 If no arguments need to be passed, you will need to add a dummy `undefined` just to let `if`
-functions know how that an alternate calling form should be used.
+functions know that an alternate calling form should be used.
 
 The join example could be re-written as:
 
@@ -521,7 +525,7 @@ function saveState(newState) {
 
 // wrap in proxy so boxed state can be provided automatically
 // use in new getState to get boxed state using default createBox options
-state_$ = boxState(getSimpleState(), () => {
+state_$ = boxState(() => {
     return getSimpleState();
 }, (modified, boxed) => {
     // call the save state function to apply changes in full
@@ -583,12 +587,12 @@ Used to construct a new boxed state proxy.
 | `box`:             | global `box` | Which box creation to use for each new boxed state object                                                                                        |
 | `saveBoxedProp`:   | 'save'       | name of the `save` property to use, allows changing of the function to 'commit' or something that will not conflict with your state's properties |
 | `cancelBoxedProp`: | 'cancel'     | name of the `cancel` property to use, allows changing of the function to something that will not conflict with your state's properties           |
-| `wrapProps`:       | false        | if true will wrap the saveBoxedProp and cancelBoxedProp the same as magical properties of the boxed object created from the box                  |
 
 ## License
 
 MIT, see [LICENSE.md](http://github.com/vsch/boxed-immutable/blob/master/LICENSE.md) for
 details.
 
-[Redux]: https://redux.js.org
 [React]: https://reactjs.org
+[Redux]: https://redux.js.org
+
