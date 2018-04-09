@@ -1,33 +1,116 @@
-Transforms are functions assigned to the shape of the data of an object that modify its state.
-Transforms come in two varieties: get transforms and set transforms. Other than when they are
-invoked there is no difference between functions used to implement them and the same functions
-can be used for both transforms.
-
-Transforms can be associated with a property or applied to all properties of the container by
-setting their associated property name to an empty string `''`, which for a boxed property also
-means the end of the array and for transforms means apply to all properties.
-
-Property transforms can be: functions which perform the transform, objects which define
-transforms for the object's properties or arrays which can contain multiple transforms. In case
-of an array the transforms will be applied in the array order.
-
-Transform configuration can only be set on the box creation function and is attached to the root
-of every box that this function will create. Based on the properties defined in the transforms
-object the root will pass relevant transforms to the property proxies it instantiates.
-
-The original desire for having ability to transform data was getting tired of forgetting to turn
-React component properties into booleans and getting exceptions. The best solution I saw was to
-configure the boxed state component so that every other part of the code can forget about
-turning values into booleans.
+The original desire for having ability to transform state was forgetting to turn React component
+properties into booleans and getting exceptions. The best solution seemed to be able to
+configure the boxed state component for doing this conversion so that every other part of the
+code can forget about turning values into booleans.
 
 It seemed likely, a general solution could come in handy so this implementation was born.
 
+## Overview
+
+Transforms are functions assigned to the shape of the data of an object that modify its state.
+Transforms come in two varieties: get-transforms and set-transforms. Other than when they are
+invoked there is no difference between functions used to implement them and the same functions
+can be used for both transforms.
+
+Under the hood, the boxed proxy invokes the same method in the constructor that set value method
+invokes when the boxed value is set via `boxedValue_$._$ = value` or `boxedValue_$(value)`. The
+only difference is one uses get-transforms configuration and the other set-transforms.
+
+Having both get and set transforms configured identically will transform initial values and all
+changed values, ensuring that regardless of when a property got its value, the transform will be
+applied.
+
+Transforms can be associated with a property or applied to all properties of the container by
+setting their associated property name to an empty string `''`, which for a boxed property also
+means the end of the array and for transforms means apply to all properties. 
+
+The transform can use the property argument it is passed to filter or modify its behaviour based
+on the property name. Since the transform is simple and quick to write, for small property lists
+it may be simpler to assign it to all properties and have it filter properties by name and only
+apply the transform to applicable properties than to have to configure the transforms for each
+property individually.
+
+Transforms are applied to one property at a time with transforms assigned to specific property
+are applied before transforms for all properties of the container. The value returned by a
+transform is passed as the value to the next transform. The old property argument contains the
+property value before any transforms are applied for all transforms. 
+
+Here is an example of a transform which sets all properties of its container whose name ends in
+`Flag` to boolean values, assigns this transform to all properties of the root container:
+
+```javascript
+function endsWith(arg, suffix) {
+    return arg.substr(0, arg.length - suffix.length) === suffix;
+}
+
+function flagsToBoolean(value, prop, oldValue, getProp, setProp) {
+    if (prop !== 'Flag' && endsWith(prop, 'Flag')) {
+        return !!value;
+    }
+    return value;
+}
+
+let state = {
+    numFlag: 0,
+    nullFlag: null,
+    stringFlag: 'yes',
+    arrFlag: [],
+    objFlag: {},
+};
+
+const allFlagsToBoolean = {
+    '': flagsToBoolean,
+};
+
+const transforms = {
+    getTransforms: allFlagsToBoolean,  // only applied when boxed proxy is created
+    setTransforms: allFlagsToBoolean,  // only applied when values are set or deleted
+};
+
+const boxedState_$ = _$.withBoxOptions(transforms, state);
+
+// getting the value of the boxedState_$. will yield:
+let reportedState = {
+    numFlag: false,
+    nullFlag: false,
+    stringFlag: true,
+    arrFlag: true,
+    objFlag: true,
+};
+
+// setting any flag, including a new one will apply the transform because we have also provided a setTransform 
+boxedState_$.newFlag = 5;
+
+let flag = boxedState_$.newFlag();  // flag will equal true
+```
+
+Property transforms can be:
+* functions which perform the transform, 
+* objects which define transforms for the object's properties or 
+* arrays which can contain both. The transforms in an array will be applied in order of their
+  appearance, with the result of one transform being passed as the value to the next.
+
+Transform configuration can be set on the root box creation function, in which case it will be
+attached to the root of every box that this function will create by providing options with
+transforms to `require('boxed-immutable').createBox()` or by overriding default box option on
+any box function with its `withBoxOptions` property `_$.withBoxOptions(options, ...)`.
+
+:warning: `withBoxOptions` will override only root box instance options such as `getTransforms`
+and `setTransforms` for custom box context options you still need to crate a box function using
+the `createBox(options)` function from the `boxed-immutable` module.
+
+:warning: Transformations will not create missing properties that would have their `undefined`
+value changed to something else. Only existing properties with a value other than `undefined`
+have transformations applied on their value. Creation of missing or undefined properties is
+performed by the `.$_default` and `.default_$` properties.
+
 ## Get-Transforms
 
-Get-Transforms are run against the root boxed value and get to adjust what is considered
-unmodified original state. The advantage of get transforms is that they are run once at creation
-and thereafter the state is accessed unhindered by transforms. The disadvantage is that
-modifications to the object properties will not be updated until the new state is committed and
+Get-Transforms are run against the root boxed value and get to adjust what is initially loaded
+into the boxed state. If the loaded state is affected by the transforms then it will be marked
+as modified. The advantage of get transforms is that they are run once at creation and
+thereafter the state is accessed unhindered by transforms. The disadvantage is that
+modifications to the object properties will not be updated unless the new state is committed and
 the boxed object recreated with the new state.
 
 For React and Redux based states this is not an issue since modifications are not visible to the
@@ -35,22 +118,19 @@ rest of the code until they are applied and reloaded.
 
 Get-Transforms also have the advantage that they can access and modify any value in the boxed
 root and are not limited to dealing only with their immediate container because there is no
-modification tracking or property change propagation to nested properties. Everything happens at
-boxed root creation time.
+property change propagation to nested properties. Everything happens at boxed root creation
+time.
 
-Get transforms also do not cause properties to be instantiated if they contain defaults provided
-by the transform since setting them will be regarded as a no-op because the value does not
-change. This effectively means that all default property values can be eliminated since they
-will be set every time by the get transforms.
+Since get and set transforms are identical, details are covered in the set-transforms section.
 
 ## Set-Transforms
 
-Set-transforms get to change the value which is stored in the boxed property when the property
-is changed.
+Set-transforms get to change the value of the property when the property is changed but before
+it is applied.
 
 Transforms are defined with the same shape as the root state object:
 
-An example of a transform to set flags to true/false booleans when they are set:
+An example of a transform to set flags to true/false booleans when they are changed:
 
 ```javascript
 let dashBoardState = {
@@ -111,7 +191,7 @@ let showDashboard = state_$.dashboards.overview.showDashboard();
 that would make them `undefined` and the transform ensures that they are always `true` or
 `false`.
 
-A transform function is has the following form:
+### Transform function
 
 ```javascript
 /**
@@ -143,33 +223,27 @@ function transform(value, key, oldValue, getValue, setValue) {
 ```
 
 An example of a ridiculous implementation of a transform which automatically calculates the sum
-of all numbers in a container, with integer keyed properties >= 0. It will work on Arrays and
+of all numbers in a container for integer keyed properties >= 0. It will work on Arrays and
 Objects. The total sum is stored in the container's `total` property. As values are added,
 changed or deleted, the `total` property is adjusted.
 
+It was only implemented to test the transforms API. It not intended or recommended to be used in
+real applications:
+
 It needs to be applied with an empty property value so it matches all properties of the
-container. Like this: 
-
-```javascript
-const transforms = {
-    withTotals: {
-        '': totalTransform,
-    },
-};
-```
-
-For a state property either an array or an object:
+container. 
 
 ```javascript
 let state = {
     withTotals: [],
 };
-```
 
-It was only implemented to test the transforms API. It not intended or recommended to be used in
-real applications:
+const transforms = {
+    withTotals: {
+        '': totalTransform,   // applied to all properties of the container
+    },
+};
 
-```javascript
 function toArrayIndex(arg) {
     const n = Number.parseFloat(arg);
     return Number.isInteger(n) && +n === n && n >= 0 ? n : undefined;
