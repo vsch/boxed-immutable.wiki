@@ -21,8 +21,8 @@ changed values, ensuring that regardless of when a property got its value, the t
 applied.
 
 Transforms can be associated with a property or applied to all properties of the container by
-setting their associated property name to an empty string `''`, which for a boxed property also
-means the end of the array and for transforms means apply to all properties. 
+setting their associated property name to the boxed-in property name string `'_$'`, which for a boxed
+property also means the end of the array and for transforms means apply to all properties.
 
 The transform can use the property argument it is passed to filter or modify its behaviour based
 on the property name. Since the transform is simple and quick to write, for small property lists
@@ -39,8 +39,10 @@ Here is an example of a transform which sets all properties of its container who
 `Flag` to boolean values, assigns this transform to all properties of the root container:
 
 ```javascript
+const _$ = require('boxed-immutable').box;
+
 function endsWith(arg, suffix) {
-    return arg.substr(0, arg.length - suffix.length) === suffix;
+    return arg.substr(arg.length - suffix.length) === suffix;
 }
 
 function flagsToBoolean(value, prop, oldValue, getProp, setProp) {
@@ -59,7 +61,7 @@ let state = {
 };
 
 const allFlagsToBoolean = {
-    '': flagsToBoolean,
+    '_$': flagsToBoolean,
 };
 
 const transforms = {
@@ -77,11 +79,13 @@ let reportedState = {
     arrFlag: true,
     objFlag: true,
 };
+//expect(boxedState_$.$_value).toEqual(reportedState);
 
 // setting any flag, including a new one will apply the transform because we have also provided a setTransform 
 boxedState_$.newFlag = 5;
 
 let flag = boxedState_$.newFlag();  // flag will equal true
+//expect(flag).toBe(true);
 ```
 
 Property transforms can be:
@@ -133,6 +137,8 @@ Transforms are defined with the same shape as the root state object:
 An example of a transform to set flags to true/false booleans when they are changed:
 
 ```javascript
+const boxedImmutable = require('boxed-immutable');
+
 let dashBoardState = {
     showDashboard: false,
     collapsed: false,
@@ -148,7 +154,6 @@ const dashBoardTransforms = {
     collapsed: toBoolean,
 };
 
-// for illustration purposes
 let stateShape = {
     dashboards: {
         overview: {},
@@ -159,23 +164,22 @@ let stateShape = {
 
 const stateTransforms = {
     dashboards: {
-        '': dashBoardTransforms, // this will match any property key, ie. all dashboards
+        '_$': dashBoardTransforms, // this will match any property key, ie. all dashboards
     },
 };
 
-// create boxed state using this box
 const transformingBox = boxedImmutable.createBox({ setTransforms: stateTransforms });
 
-// our current immutable state
+// create boxed state using this box
 let state = {
     // dashboards: {
     //     overview: {},
     //     mismatches: {},
     //     translation: {},
     // },
-};
+}; 
 
-// Now setting dashboard properties with transforms will always result in the values being true or false
+// our current immutable state
 const state_$ = boxedImmutable.boxState(() => {
     return state;
 }, (modified, boxed) => {
@@ -185,11 +189,12 @@ const state_$ = boxedImmutable.boxState(() => {
 
 state_$.dashboards.overview.showDashboard = undefined;
 let showDashboard = state_$.dashboards.overview.showDashboard();
+//expect(showDashboard).toBe(false);
 ```
 
 :warning: The above transform will prevent the boolean properties from being deleted, because
 that would make them `undefined` and the transform ensures that they are always `true` or
-`false`.
+`false`. To allow deletions the transform function needs to allow `undefined` value.
 
 ### Transform function
 
@@ -240,7 +245,7 @@ let state = {
 
 const transforms = {
     withTotals: {
-        '': totalTransform,   // applied to all properties of the container
+        '_$': totalTransform,   // applied to all properties of the container
     },
 };
 
