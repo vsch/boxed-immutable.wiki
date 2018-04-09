@@ -585,9 +585,10 @@ Used to construct a new boxed state proxy.
 | Option             | Default      | Description                                                                                                                                      |
 |:-------------------|:-------------|:-------------------------------------------------------------------------------------------------------------------------------------------------|
 | `box`:             | global `box` | Which box creation to use for each new boxed state object                                                                                        |
-| `saveBoxedProp`:   | 'save'       | name of the `save` property to use, allows changing of the function to 'commit' or something that will not conflict with your state's properties |
-| `cancelBoxedProp`: | 'cancel'     | name of the `cancel` property to use, allows changing of the function to something that will not conflict with your state's properties           |
-
+| `saveBoxedProp`:   | `'save'`     | name of the `save` property to use, allows changing of the function to 'commit' or something that will not conflict with your state's properties |
+| `cancelBoxedProp`: | `'cancel'`   | name of the `cancel` property to use, allows changing of the function to something that will not conflict with your state's properties           |
+| `getTransforms`    | `undefined`  | get-transforms to use when creating a boxed state                                                                                                |
+| `setTransforms`    | `undefined`  | set-transforms to use when creating a boxed state                                                                                                |
 
 [React]: https://reactjs.org
 [Redux]: https://redux.js.org
