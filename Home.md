@@ -561,10 +561,10 @@ function handleEvent() {
 }
 ```
 
-| Property | Get      | Set   | Delete | Call                                                                                                                        |
-|:---------|:---------|:------|:-------|:----------------------------------------------------------------------------------------------------------------------------|
-| `save`   | function | error | error  | calls the saveState callback passed to `boxState` function, callback only called if there were changes made to boxed object |
-| `cancel` | function | error | error  | cancels any changes and destroys the boxed object, next property access will fetch the current state                        |
+| Property | Get      | Set   | Delete | Call                                                                                                                                |
+|:---------|:---------|:------|:-------|:------------------------------------------------------------------------------------------------------------------------------------|
+| `save`   | function | error | error  | calls the saveState callback passed to `boxState` function, callback only called if there were changes made to boxed object         |
+| `cancel` | function | error | error  | cancels any changes, next access will get new current state, returns `undefined` or delta which can be used to re-apply the changes |
 
 #### boxState(getState, saveState, options)
 
