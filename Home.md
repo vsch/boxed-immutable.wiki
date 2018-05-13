@@ -331,26 +331,36 @@ let result = obj.$_value_;
 // result: { field: { subField: 4 }, prop: [ "a", "b", "c"] };
 ```
 
-| Option                             | Default     | Description                                                                                                                                  |
-|:-----------------------------------|:------------|:---------------------------------------------------------------------------------------------------------------------------------------------|
-| `deleteEmptyCollections`:          | `true`      | if deleting a property results in an empty collection, delete that too                                                                       |
-| `ignoreUndefinedProperties`:       | `true`      | when copying delta and deepDelta ignore properties with `undefined` value                                                                    |
-| `arrayDeltaObjects`:               | `false`     | return array delta as objects with index as key                                                                                              |
-| `arrayDeltaObjectMarker`:          | `undefined` | field name to set when returning array delta as objects, `undefined` means don't set                                                         |
-| `arrayDeltaObjectMarkerValue`:     | `undefined` | value for above                                                                                                                              |
-| `arrayDeltaPartials`:              | `false`     | return array delta as partials, any unset indices will be `undefined`                                                                        |
-| `arrayDeepDeltaObjects`:           | `false`     | return array deepDelta as objects with index as key                                                                                          |
-| `arrayDeepDeltaObjectMarker`:      | `undefined` | field name to set when returning array deepDelta as objects, `undefined` means don't set                                                     |
-| `arrayDeepDeltaObjectMarkerValue`: | `undefined` | value for above                                                                                                                              |
-| `arrayDeepDeltaPartials`:          | `true`      | return array deepDelta as partials, any unset indices will be `undefined`, false will return array delta from index 0 to last modified index |
-| `boxedOutPrefix`:                  | `"$_"`      | take value outside the box, also changes the suffix                                                                                          |
-| `boxedInSuffix`:                   | `"_$"`      | keep value inside the box                                                                                                                    |
-| `setTransforms`:                   | `undefined` | transforms to apply to object state on modification                                                                                          |
-| `getTransforms`:                   | `undefined` | transforms to apply to object state at load time                                                                                             |
+| Option                             | Default                             | Description                                                                                                                                                   |
+|:-----------------------------------|:------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `deleteEmptyCollections`:          | `true`                              | if deleting a property results in an empty collection, delete that too                                                                                        |
+| `ignoreUndefinedProperties`:       | `true`                              | when copying delta and deepDelta ignore properties with `undefined` value                                                                                     |
+| `arrayDeltaObjects`:               | `false`                             | return array delta as objects with index as key                                                                                                               |
+| `arrayDeltaObjectMarker`:          | `undefined`                         | field name to set when returning array delta as objects, `undefined` means don't set                                                                          |
+| `arrayDeltaObjectMarkerValue`:     | `undefined`                         | value for above                                                                                                                                               |
+| `arrayDeltaPartials`:              | `false`                             | return array delta as partials, any unset indices will be `undefined`                                                                                         |
+| `arrayDeepDeltaObjects`:           | `false`                             | return array deepDelta as objects with index as key                                                                                                           |
+| `arrayDeepDeltaObjectMarker`:      | `undefined`                         | field name to set when returning array deepDelta as objects, `undefined` means don't set                                                                      |
+| `arrayDeepDeltaObjectMarkerValue`: | `undefined`                         | value for above                                                                                                                                               |
+| `arrayDeepDeltaPartials`:          | `true`                              | return array deepDelta as partials, any unset indices will be `undefined`, false will return array delta from index 0 to last modified index                  |
+| `boxedOutPrefix`:                  | `"$_"`                              | take value outside the box, also changes the suffix                                                                                                           |
+| `boxedInSuffix`:                   | `"_$"`                              | keep value inside the box                                                                                                                                     |
+| `setTransforms`:                   | `undefined`                         | transforms to apply to object state on modification                                                                                                           |
+| `getTransforms`:                   | `undefined`                         | transforms to apply to object state at load time                                                                                                              |
+| `canBox`: *                        | `(value, prop, collection) => true` | function whose return value tests true if value can be boxed, otherwise it is used as is, becomes a reference. It is not change tracked or mutation protected |
+
+
+\* `canBox(value, prop, collection)` function gets: `value` value of the property, `prop` the
+property name and the `collection` the value (not boxed proxy) of the collection holding the
+property as its arguments and returns whether or not this property value can be wrapped in a
+boxed proxy. If a value is not wrapped it will be used as is and not have immutability
+protection, change tracking or `TypeError` protection. The advantage is that it can then be used
+by reference and multiple copies will not be created of its properties.
+
 
 ## API
 
-### `require('boxed-immutable').box` 
+### `require('boxed-immutable').box`
 
 This is a function which will wrap the argument passed to it in a boxed proxy.
 `require('boxed-immutable')._$` is a synonym. The proxy makes wrapped and magic properties
@@ -596,7 +606,7 @@ Used to construct a new boxed state proxy.
 #### boxOut(array|object)
 
 ```javascript
-const boxOut = require('boxed-immutable').boxOut;
+const boxOut = require('boxed-out').boxOut;
 const boxedOut = boxOut(arg);
 ```
 
@@ -610,7 +620,7 @@ properties and on Array properties, not just integer indexed properties.
 |:---------|:--------|:--------------------------------------------------------------------------------------|
 | arg      | none    | object or array to enhance with **boxed-out** proxy methods (not magical method `_$`) |
 
-Functions available on boxed-out argument:  
+Functions available on boxed-out argument:
 
 | Method             | Object Arg                     | Array Arg                     | Description                                                                                                                                                     |
 |:-------------------|:-------------------------------|:------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -622,7 +632,7 @@ Functions available on boxed-out argument:
 | `copyFilteredNot`  | yes                            | yes                           | copying of not selected properties. ie. filter provides exclusion predicate                                                                                     |
 | `eachProp`         | yes                            | yes                           | `forEach` like for object and array properties. Order of property iteration not guaranteed.                                                                     |
 | `each`             | yes                            | yes                           | `forEach` like for objects with Array index type properties iterated first (in increasing order) then non-indexed properties sorted by `sort()`                 |
-| `eachRev`          | yes                            | yes                           | `each` but properties iterated in reverse order                                                                                                                 |
+| `eachRight`          | yes                            | yes                           | `each` but properties iterated in reverse order                                                                                                                 |
 | `cloneArrayObject` | yes                            | yes                           | shallow copy array/object, but array's non-indexed properties are also copied                                                                                   |
 | `deleteItems`      | no                             | yes                           | delete array simple (not object or array, etc) items by value, given in array or object properties                                                              |
 | `arrayLength`      | yes                            | yes                           | equivalent to array `length` property for objects. Will find the maximum array index property of an object, for arrays it is just `length`                      |
@@ -650,7 +660,7 @@ the loop similar to how it can be done in a regular loop. Lambda iteration is a 
 applications without the ability to cut the iteration short.
 
 To break out of an iteration the callback can return `BREAK` a value defined in the
-`boxedImmutable.util` library. `eachProp`, `each` and `eachRev` also have a mechanism to return
+`boxedImmutable.util` library. `eachProp`, `each` and `eachRight` also have a mechanism to return
 a value which the callback can set by returning `BREAK(arg)`. With these two mechanisms it is
 possible to break out of an iteration and have these iterators return a value the same way it
 can be done in regular looping constructs.
