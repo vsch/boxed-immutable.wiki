@@ -18,7 +18,7 @@
 [flexmark-java]: https://github.com/vsch/flexmark-java
 [Git File Fixer JetBrains plugin page]: https://plugins.jetbrains.com/plugin/10533-git-file-case-fixer
 [JavaFx WebView Debugger]: https://github.com/vsch/Javafx-WebView-Debugger
-[Markdown Navigator JetBrains plugin page]: https://plugins.jetbrains.com/plugin?pr=&pluginId=7896
-[MissingInActions JetBrains plugin page]: https://plugins.jetbrains.com/plugin?pr=&pluginId=9257
+[Markdown Navigator JetBrains plugin page]: https://plugins.jetbrains.com/plugin/7896-markdown-navigator
+[MissingInActions JetBrains plugin page]: https://plugins.jetbrains.com/plugin/9257-missing-in-actions
 [reverse-regex]: https://github.com/vsch/reverse-regex
 
