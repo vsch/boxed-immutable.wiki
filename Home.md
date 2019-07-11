@@ -225,7 +225,7 @@ array. Effectively, `_$` is always equal to the length of the array.
 ```javascript
 let empty = _$();
 
-// all are equivalent for arrays it is equivalent to push. 
+// all are equivalent for arrays it is equivalent to push.
 empty["_$"] = 5;
 empty[_$] = 5;
 empty._$ = 5;  // simplest alternative
@@ -298,7 +298,7 @@ nested_$._$ = 1;
 nested_$._$ = 2;
 // boxed is now: { level1: { level2: { level3: [0,1,2]}}};
 
-boxed_$.level1.level2.level3 = [0,1,2,3]; // this will detach all boxed properties from level3 and deeper, including the nested refernced  
+boxed_$.level1.level2.level3 = [0,1,2,3]; // this will detach all boxed properties from level3 and deeper, including the nested refernced
 
 nested_$._$ = 3;
 nested_$._$ = 4;
@@ -319,7 +319,7 @@ non-default options:
 const createBox = require('boxed-immutable').createBox;
 const __$ = createBox({boxedOutPrefix: "$__", boxedInSuffix:"__$"});
 
-// Now all your properties are wrapped and magic properties end with two $ 
+// Now all your properties are wrapped and magic properties end with two $
 let obj = __$();
 
 obj.field.subField = 4;
@@ -349,14 +349,12 @@ let result = obj.$_value_;
 | `getTransforms`:                   | `undefined`                         | transforms to apply to object state at load time                                                                                                              |
 | `canBox`: *                        | `(value, prop, collection) => true` | function whose return value tests true if value can be boxed, otherwise it is used as is, becomes a reference. It is not change tracked or mutation protected |
 
-
 \* `canBox(value, prop, collection)` function gets: `value` value of the property, `prop` the
 property name and the `collection` the value (not boxed proxy) of the collection holding the
 property as its arguments and returns whether or not this property value can be wrapped in a
 boxed proxy. If a value is not wrapped it will be used as is and not have immutability
 protection, change tracking or `TypeError` protection. The advantage is that it can then be used
 by reference and multiple copies will not be created of its properties.
-
 
 ## API
 
@@ -416,9 +414,9 @@ as `boxedValue_$(params)`. The `._$` **boxed-in** proxy property is available on
 
   ```javascript
   let state_$ = _$(state);
-  
+
   state_$.appState.dashboards.userData(_$ => {
-      // _$ here is equivalent to state_$.dashboards.userData 
+      // _$ here is equivalent to state_$.dashboards.userData
       if (condition) {
           // fill with values
           _$.undoList.items(_$ => {
@@ -426,7 +424,7 @@ as `boxedValue_$(params)`. The `._$` **boxed-in** proxy property is available on
           });
       }
   });
-  
+
   ```
 
 #### `.$_default()` and `.default_$()` functions
@@ -515,8 +513,8 @@ in [README](https://github.com/vsch/boxed-state/blob/master/README.md)
 
 #### boxOut(array|object)
 
-`boxOut` and implementation was moved to its own module `boxed-out` with documentation found
-in [README](https://github.com/vsch/boxed-out/blob/master/README.md)
+`boxOut` and implementation was moved to its own module `boxed-out` with documentation found in
+[README](https://github.com/vsch/boxed-out/blob/master/README.md)
 
 [React]: https://reactjs.org
 [Redux]: https://redux.js.org
